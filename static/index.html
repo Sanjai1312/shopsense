@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopSense — Line 2 Knowledge Assistant</title>
+<style>
+:root{--navy:#14213d;--blue:#2348c9;--yellow:#efc20d;--green:#1f7a4a;--red:#b3261e;--bg:#f4f5f9;--card:#fff;--muted:#5b6478;--line:#e3e6ee}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:#1b2233}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 22px}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--yellow);display:grid;place-items:center;color:var(--navy);font-weight:800}
+header h1{font-size:19px;margin:0;color:var(--yellow)}header small{color:#c7cde0}
+#health{margin-left:auto;font-size:12px;color:#c7cde0}
+nav{display:flex;gap:4px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:13px 16px;font-size:14px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+nav button.on{color:var(--blue);border-color:var(--blue);font-weight:600}
+nav .badge{background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px}
+main{max-width:1150px;margin:0 auto;padding:22px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.ask{display:flex;gap:8px}.ask input{flex:1;padding:12px 14px;font-size:15px;border:1px solid #cfd4e2;border-radius:10px}
+button.p{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer}
+button.g{background:var(--green)}button.r{background:var(--red)}button.s{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips span{background:#e8ecfa;color:var(--blue);padding:5px 10px;border-radius:14px;font-size:12px;cursor:pointer}
+.status{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;margin-bottom:10px}
+.answered{background:#e2f3ea;color:var(--green)}.pending_expert{background:#fff4cc;color:#7a5b00}.conflict{background:#fde4e2;color:var(--red)}.abstained{background:#eceef3;color:#434a5c}
+.sent{margin:8px 0;line-height:1.55}.cite{display:inline-block;background:var(--navy);color:#fff;font-size:11px;padding:2px 8px;border-radius:6px;margin-left:6px;cursor:pointer;font-family:ui-monospace,monospace}
+.src{display:none;background:#f7f8fb;border-left:3px solid var(--blue);padding:8px 12px;margin:6px 0 10px;font-size:13px;color:#39415a}
+.meta{font-size:12px;color:var(--muted);margin-top:10px}
+.sup{background:#fff8e1;border:1px dashed #d8b43a;padding:8px 12px;border-radius:8px;font-size:13px;margin-top:10px}
+.drop{color:#8a3b34;font-size:13px;text-decoration:line-through}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cbox{border:1px solid #f0b7b2;background:#fff7f6;border-radius:10px;padding:12px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
+.pill{font-size:11px;padding:2px 8px;border-radius:10px}.active{background:#e2f3ea;color:var(--green)}.superseded{background:#eceef3;color:#7b8194;text-decoration:line-through}
+pre.diff{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12.5px;overflow:auto;white-space:pre-wrap}
+.add{color:#7ee2a8}.del{color:#ff9b9b}
+h3{margin:0 0 10px;font-size:16px}.muted{color:var(--muted);font-size:13px}
+.cmp h4{margin:0 0 8px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="logo">◎</div><div><h1>ShopSense</h1><small>Citation-verified knowledge assistant · Line 2 Engine Sub-Assembly</small></div><div id="health"></div></header>
+<nav>
+ <button class="on" data-t="ask">Ask</button>
+ <button data-t="cmp">Compare vs baselines</button>
+ <button data-t="queue">Expert queue <span class="badge" id="qn" hidden></span></button>
+ <button data-t="ecn">ECN → Work instruction</button>
+ <button data-t="docs">Documents & revisions</button>
+ <button data-t="audit">Audit & gaps</button>
+</nav>
+<main>
+<section class="tab on" id="ask">
+ <div class="card">
+  <div class="ask"><input id="q" placeholder="Ask about any SOP, work instruction, alert or procedure on Line 2…"><button class="p" onclick="ask()">Ask</button></div>
+  <div class="chips" id="examples"></div>
+ </div>
+ <div id="out"></div>
+</section>
+
+<section class="tab" id="cmp">
+ <div class="card"><div class="ask"><input id="cq" value="What is the tightening torque for the flywheel bolts on Line 2?"><button class="p" onclick="compare()">Run on all 3 systems</button></div>
+ <p class="muted">Same question on: keyword search · text-only RAG (no revision filter, no verification) · ShopSense.</p></div>
+ <div class="grid3 cmp" id="cmpout"></div>
+</section>
+
+<section class="tab" id="queue"><div class="card"><h3>Expert approval queue</h3><p class="muted">Safety-critical answers (LOTO, torque, electrical, chemical) and conflicts wait here. The expert sees the question, draft answer and every cited source on one screen.</p><div id="qlist"></div></div></section>
+
+<section class="tab" id="ecn">
+ <div class="card"><h3>Engineering change → draft work instruction</h3>
+ <p class="muted">ShopSense reads the ECN, uses the revision graph to find every active work instruction it affects, and drafts the new revision with a redline. Flow: Draft → Review → Approved (old revision is superseded automatically).</p>
+ <div class="ask"><input id="ecnid" value="ECN-2026-118"><button class="p" onclick="ecn()">Find impact & draft</button></div></div>
+ <div id="drafts"></div>
+</section>
+
+<section class="tab" id="docs"><div class="card"><h3>Corpus & revision graph</h3>
+ <form id="up" class="ask" style="margin-bottom:12px"><input type="file" name="file" accept=".md,.txt,.pdf"><button class="p s">Upload document</button></form>
+ <div id="doclist"></div></div></section>
+
+<section class="tab" id="audit"><div class="grid2"><div class="card"><h3>Content gaps (from abstentions)</h3><div id="gaps"></div></div><div class="card"><h3>Audit log</h3><div id="alog"></div></div></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=(u,b)=>fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(r=>r.json());
+const EX=["What is the tightening torque for the flywheel bolts on Line 2?","What torque for connecting rod bolts?","How do I apply lockout tagout before clearing a jam?","What is the coolant change interval for the CNC machine?","How often should nut runners be calibrated?","What should I do with engines from gasket lot L-2231?"];
+$('#examples').innerHTML=EX.map(e=>`<span>${esc(e)}</span>`).join('');
+$('#examples').onclick=e=>{if(e.target.tagName=='SPAN'){$('#q').value=e.target.textContent;ask()}};
+$('#q').onkeydown=e=>{if(e.key=='Enter')ask()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');load(b.dataset.t)});
+const label={answered:'✓ VERIFIED ANSWER',pending_expert:'⚠ HELD FOR EXPERT APPROVAL',conflict:'⇄ CONFLICTING SOURCES',abstained:'∅ ABSTAINED'};
+function cbadge(c){return `[${esc(c.doc_id)} · Rev ${esc(c.revision)} · §${esc(c.section.split(' ')[0])} · eff. ${esc(c.effective_date)}]`}
+let n=0;
+function render(r,compact){
+ let h=r.status?`<span class="status ${r.status}">${r.mode&&r.mode!='shopsense'&&r.status=='answered'?'ANSWER (UNVERIFIED)':label[r.status]||r.status}</span>`:'';
+ if(r.message)h+=`<div style="margin-bottom:8px"><b>${esc(r.message)}</b></div>`;
+ for(const s of r.sentences||[]){const id='s'+(n++);
+  h+=`<div class="sent">${esc(s.text)}${s.citation?`<span class="cite" onclick="document.getElementById('${id}').style.display=document.getElementById('${id}').style.display=='block'?'none':'block'">${cbadge(s.citation)}</span>`:''}${s.citation&&s.citation.status=='superseded'?' <span class="pill superseded">SUPERSEDED</span>':''}</div>`;
+  if(s.citation)h+=`<div class="src" id="${id}"><b>${esc(s.citation.title)}</b> — ${esc(s.citation.section)}<br>${esc(s.citation.excerpt)}${s.support!=null?`<br><i>verification support: ${s.support}</i>`:''}</div>`}
+ if(r.conflict)h+=`<div class="grid2">${r.conflict.map(c=>`<div class="cbox"><b>${esc(c.doc_id)} Rev ${esc(c.revision)}</b> · §${esc(c.section)}<br>${esc(c.excerpt)}</div>`).join('')}</div>`;
+ if(!compact&&r.dropped&&r.dropped.length)h+=`<div class="meta">Dropped by verifier: ${r.dropped.map(d=>`<span class="drop">${esc(d.text)}</span> (${d.support})`).join('; ')}</div>`;
+ if(r.superseded_excluded&&r.superseded_excluded.length)h+=`<div class="sup">🛡 Excluded superseded: ${r.superseded_excluded.map(c=>`${esc(c.doc_id)} Rev ${esc(c.revision)} (eff. ${esc(c.effective_date)})`).join(', ')} — not used.</div>`;
+ if(!compact&&r.mode=='shopsense')h+=`<div class="meta">${r.confidence!=null?`confidence ${r.confidence} · `:''}${r.latency_ms} ms · ${esc(r.engine?.generator||'')} · ${esc(r.engine?.verifier||'')}${r.queue_id?` · queue #${r.queue_id}`:''}</div>`;
+ return h}
+async function ask(){const q=$('#q').value.trim();if(!q)return;$('#out').insertAdjacentHTML('afterbegin',`<div class="card" id="pending"><b>Q: ${esc(q)}</b><p class="muted">Retrieving and verifying…</p></div>`);
+ const r=await api('/api/ask',{question:q});$('#pending').outerHTML=`<div class="card"><div style="margin-bottom:10px"><b>Q: ${esc(q)}</b></div>${render(r)}</div>`;qcount()}
+async function compare(){const q=$('#cq').value;const names={keyword:'Keyword search',rag:'Text-only RAG',shopsense:'ShopSense'};
+ const rs=await Promise.all(['keyword','rag','shopsense'].map(m=>api('/api/ask',{question:q,mode:m})));
+ $('#cmpout').innerHTML=rs.map(r=>`<div class="card"><h4>${names[r.mode]}</h4>${render(r,true)}</div>`).join('');qcount()}
+async function qcount(){const q=await api('/api/queue');const p=q.filter(x=>x.status=='pending').length;$('#qn').hidden=!p;$('#qn').textContent=p}
+async function decide(id,d){await api('/api/queue/'+id,{decision:d});load('queue')}
+async function ecn(){const r=await api('/api/ecn/'+$('#ecnid').value+'/impact');if(r.error)return alert(r.error);load('ecn')}
+async function dact(id,a){const r=await api(`/api/drafts/${id}/${a}`);if(r.error)console.log(r.error);load('ecn')}
+function diff(lines){return lines.map(l=>`<span class="${l.startsWith('+')&&!l.startsWith('+++')?'add':l.startsWith('-')&&!l.startsWith('---')?'del':''}">${esc(l)}</span>`).join('\n')}
+async function load(t){
+ if(t=='queue'){const q=await api('/api/queue');$('#qlist').innerHTML=q.length?q.map(x=>`<div class="card"><span class="status ${x.status=='pending'?'pending_expert':x.status=='approved'?'answered':'conflict'}">${x.status.toUpperCase()}</span> <b>${esc(x.reason)}</b> · ${esc(x.ts)}<div style="margin:8px 0"><b>Q: ${esc(x.question)}</b></div>${render({...x.answer,status:''},true)}${x.status=='pending'?`<div style="margin-top:10px;display:flex;gap:8px"><button class="p g" onclick="decide('${x.id}','approved')">Approve & release</button><button class="p r" onclick="decide('${x.id}','rejected')">Reject</button></div>`:`<div class="meta">by ${esc(x.reviewer)} at ${esc(x.decided_at)}</div>`}</div>`).join(''):'<p class="muted">Queue empty. Ask a torque or LOTO question.</p>';qcount()}
+ if(t=='ecn'){const d=await api('/api/drafts');$('#drafts').innerHTML=d.map(x=>`<div class="card"><span class="status ${x.status=='Approved'?'answered':x.status=='Rejected'?'conflict':'pending_expert'}">${x.status.toUpperCase()}</span> <b>${esc(x.doc_id)}</b> Rev ${esc(x.from_rev)} → Rev ${esc(x.to_rev)} · from ${esc(x.ecn)}<pre class="diff">${diff(x.diff)}</pre><div style="display:flex;gap:8px">${x.status=='Draft'?`<button class="p" onclick="dact('${x.id}','submit')">Submit for review</button>`:''}${x.status=='Review'?`<button class="p g" onclick="dact('${x.id}','approve')">Approve (QA)</button><button class="p r" onclick="dact('${x.id}','reject')">Reject</button>`:''}</div><div class="meta">${x.history.map(h=>`${esc(h.status)} @ ${esc(h.ts)}`).join(' → ')}</div></div>`).join('')}
+ if(t=='docs'){const d=await api('/api/documents');$('#doclist').innerHTML=`<table><tr><th>Doc ID</th><th>Title</th><th>Type</th><th>Rev</th><th>Effective</th><th>Status</th></tr>${d.map(x=>`<tr><td>${esc(x.doc_id)}</td><td>${esc(x.title)}</td><td>${esc(x.type)}</td><td>${esc(x.revision)}</td><td>${esc(x.effective_date)}</td><td><span class="pill ${x.status}">${esc(x.status)}</span>${x.superseded_by?` → ${esc(x.superseded_by)}`:''}</td></tr>`).join('')}</table>`}
+ if(t=='audit'){const g=await api('/api/gaps'),a=await api('/api/audit');$('#gaps').innerHTML=g.length?`<table>${g.map(x=>`<tr><td>${esc(x.ts)}</td><td>${esc(x.question)}</td></tr>`).join('')}</table>`:'<p class="muted">None yet.</p>';$('#alog').innerHTML=`<table>${a.map(x=>`<tr><td>${esc(x.ts)}</td><td>${esc(x.event)}</td><td>${esc(x.question||x.doc||x.ecn||x.queue_id||x.file||'')}</td></tr>`).join('')}</table>`}
+}
+$('#up').onsubmit=async e=>{e.preventDefault();await fetch('/api/documents/upload',{method:'POST',body:new FormData(e.target)});load('docs')};
+api('/api/health').then(h=>$('#health').textContent=`${h.docs} docs · ${h.chunks} chunks · LLM: ${h.llm} · verifier: ${h.nli?'NLI':'lexical+numeric'}`);qcount();
+</script>
+</body>
+</html>

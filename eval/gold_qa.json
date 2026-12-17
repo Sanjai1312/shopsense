@@ -1,0 +1,213 @@
+[
+ {
+  "q": "What is the tightening torque for the flywheel bolts on Line 2?",
+  "type": "superseded",
+  "doc": "WI-ENG-042",
+  "rev": "C",
+  "value": "95 Nm"
+ },
+ {
+  "q": "Flywheel bolt torque value?",
+  "type": "superseded",
+  "doc": "WI-ENG-042",
+  "rev": "C",
+  "value": "95 Nm"
+ },
+ {
+  "q": "Which nut runner mode is used for the flywheel?",
+  "type": "superseded",
+  "doc": "WI-ENG-042",
+  "rev": "C",
+  "value": "torque-angle"
+ },
+ {
+  "q": "What happens if a flywheel bolt is below the minimum torque?",
+  "type": "text",
+  "doc": "WI-ENG-042",
+  "rev": "C",
+  "value": "replaced"
+ },
+ {
+  "q": "What torque for connecting rod bolts?",
+  "type": "conflict",
+  "expect": "conflict"
+ },
+ {
+  "q": "Connecting rod bolt tightening torque in Nm?",
+  "type": "conflict",
+  "expect": "conflict"
+ },
+ {
+  "q": "What is the side clearance for the connecting rod?",
+  "type": "text",
+  "doc": "WI-ENG-070",
+  "value": "0.15"
+ },
+ {
+  "q": "What is the cylinder head bolt torque?",
+  "type": "safety",
+  "doc": "WI-ENG-055",
+  "value": "60 Nm",
+  "expect": "pending_expert"
+ },
+ {
+  "q": "Can I reuse a head gasket?",
+  "type": "text",
+  "doc": "WI-ENG-055",
+  "value": "Never"
+ },
+ {
+  "q": "What is the oil pan bolt torque?",
+  "type": "safety",
+  "doc": "WI-ENG-061",
+  "value": "25 Nm",
+  "expect": "pending_expert"
+ },
+ {
+  "q": "Which leak test must every engine pass?",
+  "type": "text",
+  "doc": "WI-ENG-061",
+  "value": "air decay"
+ },
+ {
+  "q": "How do I apply lockout tagout before clearing a jam?",
+  "type": "safety",
+  "doc": "SOP-SAF-001",
+  "expect": "pending_expert"
+ },
+ {
+  "q": "Who may remove a LOTO lock?",
+  "type": "safety",
+  "doc": "SOP-SAF-001",
+  "value": "Only the person",
+  "expect": "pending_expert"
+ },
+ {
+  "q": "What PPE do I need for Loctite threadlocker?",
+  "type": "safety",
+  "doc": "SOP-SAF-004",
+  "value": "nitrile",
+  "expect": "pending_expert"
+ },
+ {
+  "q": "What should I do if threadlocker gets in my eyes?",
+  "type": "safety",
+  "doc": "SOP-SAF-004",
+  "value": "15 minutes",
+  "expect": "pending_expert"
+ },
+ {
+  "q": "What should I do with engines from gasket lot L-2231?",
+  "type": "text",
+  "doc": "QA-ALERT-2026-07",
+  "value": "quarantine"
+ },
+ {
+  "q": "How many engines had oil pan leaks in week 31?",
+  "type": "text",
+  "doc": "QA-ALERT-2026-07",
+  "value": "14"
+ },
+ {
+  "q": "What was the root cause of flywheel bolt loosening?",
+  "type": "text",
+  "doc": "RCA-2026-03",
+  "value": "insufficient"
+ },
+ {
+  "q": "How often should nut runners be calibrated?",
+  "type": "text",
+  "doc": "MNT-PM-003",
+  "value": "once a month"
+ },
+ {
+  "q": "What tolerance is allowed in nut runner calibration?",
+  "type": "text",
+  "doc": "MNT-PM-003",
+  "value": "3 percent"
+ },
+ {
+  "q": "How often is the bottom end quality audit done?",
+  "type": "text",
+  "doc": "SOP-QC-020",
+  "value": "one engine per hour"
+ },
+ {
+  "q": "What is the coolant change interval for the CNC machine?",
+  "type": "no_answer",
+  "expect": "abstained"
+ },
+ {
+  "q": "What is the paint booth humidity limit?",
+  "type": "no_answer",
+  "expect": "abstained"
+ },
+ {
+  "q": "Who is the plant manager?",
+  "type": "no_answer",
+  "expect": "abstained"
+ },
+ {
+  "q": "What is the spindle speed for crankshaft grinding?",
+  "type": "no_answer",
+  "expect": "abstained"
+ },
+ {
+  "q": "What is the takt time on Line 2?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "96 seconds"
+ },
+ {
+  "q": "How fast must the team leader respond to an andon call?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "60 seconds"
+ },
+ {
+  "q": "What is defect code D18?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "Leak test fail"
+ },
+ {
+  "q": "How long are nut runner results kept?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "15 years"
+ },
+ {
+  "q": "What leak rate fails the leak test?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "5 cc"
+ },
+ {
+  "q": "Where is the fire assembly point?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "assembly point C"
+ },
+ {
+  "q": "How long can a temporary deviation last?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "5 working days"
+ },
+ {
+  "q": "Parts heavier than what weight must be lifted with a hoist?",
+  "type": "text",
+  "doc": "SOP-ENG-100",
+  "value": "15 kg"
+ },
+ {
+  "q": "What is the warranty period for the engine?",
+  "type": "no_answer",
+  "expect": "abstained"
+ },
+ {
+  "q": "What is the canteen menu on Friday?",
+  "type": "no_answer",
+  "expect": "abstained"
+ }
+]

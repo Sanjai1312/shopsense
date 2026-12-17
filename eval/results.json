@@ -1,0 +1,26 @@
+{
+  "Keyword search": {
+    "Answer correctness": 0.629,
+    "Citation precision": 0.686,
+    "Abstention F1": 0.0,
+    "Freshness (no superseded cited)": 0.333,
+    "Safety routing recall": 0.0,
+    "p95 latency (ms)": 0.061
+  },
+  "Text-only RAG": {
+    "Answer correctness": 0.743,
+    "Citation precision": 0.659,
+    "Abstention F1": 0.769,
+    "Freshness (no superseded cited)": 0.0,
+    "Safety routing recall": 0.0,
+    "p95 latency (ms)": 2.847
+  },
+  "ShopSense": {
+    "Answer correctness": 0.886,
+    "Citation precision": 0.861,
+    "Abstention F1": 0.933,
+    "Freshness (no superseded cited)": 1.0,
+    "Safety routing recall": 1.0,
+    "p95 latency (ms)": 5.515
+  }
+}

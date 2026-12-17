@@ -1,0 +1,10 @@
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart
+scikit-learn>=1.3
+pypdf>=4.0
+# Optional upgrades (auto-detected):
+# sentence-transformers   -> dense retrieval   (SHOPSENSE_DENSE=on)
+# transformers torch      -> NLI verifier      (SHOPSENSE_NLI=on)
+# docling                 -> layout-aware PDF parsing
+# Ollama (https://ollama.com) + `ollama pull llama3.1:8b` -> local LLM generation
