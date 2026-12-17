@@ -1,101 +1,227 @@
-# ShopSense MVP — citation-verified shop-floor assistant (Line 2)
+# ShopSense
 
-TECHgium 10th Edition · PID 09099 · Problem Statement #21 (Manufacturing)
+**A revision-aware, citation-verified knowledge assistant for the shop floor.**
 
-## Run (Windows / Mac / Linux, CPU only)
+ShopSense answers operators' questions only from the plant's own controlled documents (SOPs, work instructions, quality alerts, RCA reports, maintenance procedures and engineering change notices). Every sentence it gives is cited, superseded revisions are never served, and when the evidence is missing or the documents disagree it says so instead of guessing.
+
+> TECHgium 10th Edition · PID 09099 · Problem Statement #21 (Manufacturing)
+> Team: Padmavathi M · Sanjai M · Chanthru V · Roshini S — Saveetha Engineering College, Kanchipuram
+
 ```
-pip install -r requirements.txt
-python -m uvicorn app.main:app --port 8000
+Q: What is the tightening torque for the flywheel bolts on Line 2?
+
+A: Tighten the flywheel bolts to 95 Nm in a star pattern, then apply a final 30 degree angle turn.
+   [WI-ENG-042 · Rev C · §4.2 · eff. 2026-03-12]
+   Excluded: WI-ENG-042 Rev B (85 Nm) — superseded, not used.
+   Status: held for expert approval (torque is safety-critical).
 ```
-Open http://localhost:8000  (or double-click `run.bat` on Windows)
 
-Benchmark: `python -m eval.run_eval -v`
+---
 
-## What the MVP shows
-| Feature | Where |
-|---|---|
-| Sentence-level citations (doc · rev · § · effective date), click to see source | Ask tab |
-| Revision graph: superseded revisions never served, and shown as excluded | Ask tab, Documents tab |
-| Verification gate: each sentence checked against its cited source; unsupported sentences dropped | Ask tab (meta line) |
-| Conflict detection: two active sources disagree → both shown, no value picked | "What torque for connecting rod bolts?" |
-| Abstention: "I don't know" + content-gap report | "What is the coolant change interval…?" → Audit tab |
-| Risk router: LOTO / torque / electrical / chemical → expert queue | Expert queue tab |
-| ECN → impacted WIs → draft + redline → Review → Approved (old rev auto-superseded) | ECN tab, ECN-2026-118 |
-| Benchmark vs keyword search and text-only RAG | Compare tab + `eval/` |
-| Audit log of every query, approval and WI change | Audit tab |
+## Contents
+- [Why ShopSense](#why-shopsense)
+- [Features](#features)
+- [Results](#results)
+- [Quick start](#quick-start)
+- [Deploy on Render](#deploy-on-render)
+- [Configuration](#configuration)
+- [How it works](#how-it-works)
+- [Demo script](#demo-script)
+- [API](#api)
+- [Project structure](#project-structure)
+- [Adding your own documents](#adding-your-own-documents)
+- [Evaluation](#evaluation)
+- [Limitations and roadmap](#limitations-and-roadmap)
 
-## Benchmark (original 25-question gold set, before SOP-ENG-100 was added)
-| Metric | Keyword | Text-only RAG | ShopSense |
-|---|---|---|---|
-| Answer correctness | 60% | 72% | **92%** |
-| Citation precision | 64% | 63% | **92%** |
-| Abstention F1 | 0% | 80% | **100%** |
-| Freshness (no superseded cited) | 33% | 0% | **100%** |
-| Safety routing recall | 0% | 0% | **100%** |
+---
 
-## Architecture
-```
-corpus/ (SOP, WI, alerts, RCA, ECN, PM)  ->  ingest (front-matter metadata, section chunks, PDF via Docling/pypdf)
-  -> revision graph (latest effective rev = active, older = superseded)
-  -> hybrid retrieval: BM25 + TF-IDF (+ optional bge dense) fused with RRF, rerank, current-revision filter
-  -> conflict detector -> generator (Ollama local LLM, or extractive fallback)
-  -> verifier per sentence (NLI DeBERTa, or lexical + numeric-match fallback) -> abstain if unsupported
-  -> risk router -> expert queue  |  cited answer  |  ECN redline drafts
-```
-Everything runs on-prem; no data leaves the machine. Upgrades switch on with env vars:
-`SHOPSENSE_LLM=auto` (uses Ollama if running, model via `OLLAMA_MODEL`), `SHOPSENSE_NLI=on`, `SHOPSENSE_DENSE=on`.
+## Why ShopSense
 
-## Demo script (5 min)
-1. Flywheel torque → 95 Nm from Rev C, Rev B shown as excluded, held for expert. Approve in Expert queue.
-2. Connecting-rod torque → conflict: WI-ENG-070 says 50 Nm, SOP-QC-020 says 45 Nm.
-3. CNC coolant interval → "I don't know", logged as a content gap.
-4. Compare tab → keyword search and text-only RAG both serve the superseded 85 Nm.
-5. ECN tab → ECN-2026-118 → WI-ENG-061 redline (gasket 220→221, 25→28 Nm) → Submit → Approve → ask "oil pan bolt torque" again: 28 Nm, Rev E.
+On a production line, the answer an operator needs is spread across PLM, QMS and DMS, and the cost of a wrong answer is a defect or an injury. A generic chatbot or plain RAG system has four failure modes that matter here:
 
-To reset the demo: delete `data/*.json` and any `*_RevE.md` created in `corpus/`.
+| Problem | Plain RAG | ShopSense |
+|---|---|---|
+| Superseded revision matches the question | Serves it | Filters it out and shows it as excluded |
+| Two active documents disagree | Picks one silently | Shows both side by side, escalates |
+| No document covers the question | Answers anyway | Says "I don't know" and logs a content gap |
+| Safety-critical topic (LOTO, torque, chemical) | Answers directly | Holds the answer for expert approval |
 
-## Not in the MVP (roadmap)
-Photo search with SigLIP, image-region citations, live PLM/QMS/DMS connectors, role-based login, regional languages.
+## Features
 
-## Synthetic PDF documents
-`synthetic_pdfs/` holds three controlled-document PDFs (title block, approvals, revision history, bolt-sequence figure):
-WI-ENG-042 Rev C (supersedes Rev B), SOP-QC-020 Rev A (45 Nm, conflicts with WI-ENG-070's 50 Nm), ECN-2026-118 (drives the redline demo).
-Metadata is stored in the PDF Subject field, like a DMS export. Regenerate with `python tools/make_pdfs.py`.
-To demo PDF ingestion: delete `WI-ENG-042_RevC.md`, `SOP-QC-020_RevA.md`, `ECN-2026-118.md` from `corpus/` and copy the three PDFs in
-(or upload them in the Documents tab). All demo answers stay the same.
+- **Sentence-level citations**: document ID, revision, section and effective date on every sentence; click to see the source text.
+- **Revision graph**: revisions of a document are ordered by effective date; only the active one can be cited.
+- **Verification gate**: each sentence is checked against its cited source; any number not present in the source gets the sentence dropped.
+- **Conflict detection**: unit values (e.g. N·m) that disagree across active documents are shown, not resolved by guesswork.
+- **Abstention**: weak or missing evidence produces "I don't know" plus a content-gap report.
+- **Expert queue**: LOTO, torque, electrical and chemical questions wait for approval.
+- **ECN → work instruction**: an ECN finds every affected active WI, drafts the next revision with a redline diff, and moves it Draft → Review → Approved; the old revision is superseded automatically.
+- **PDF ingestion**: layout-aware parsing; tables become readable sentences; DMS metadata is read from the PDF.
+- **LLM fallback chain**: local Ollama → OpenRouter → extractive. The demo never breaks, and the verifier still checks whatever an LLM writes.
+- **Audit log** of every query, approval and document change.
+- **Benchmark harness** comparing ShopSense with keyword search and text-only RAG.
 
-## LLM fallback chain (Ollama → OpenRouter → extractive)
-ShopSense tries generators in order and falls through on any error, so the demo never breaks:
-1. **Local Ollama** (on-prem, preferred) if running at `localhost:11434`
-2. **OpenRouter** (cloud backup) if `OPENROUTER_API_KEY` is set
-3. **Extractive** (always works, no model)
+## Results
 
-Setup: copy `.env.example` to `.env` and paste your OpenRouter key (`.env` is git-ignored).
-Choose any OpenRouter model with `OPENROUTER_MODEL`. Force one path with `SHOPSENSE_LLM=ollama|openrouter|off`.
-Whatever the LLM writes still passes the verification gate: a sentence with a number not in its cited source is dropped.
-The header shows the active chain; each answer shows which generator produced it and any fallbacks used.
-Note: OpenRouter sends retrieved document text to a cloud API. Use it as a demo backup only; production stays on-prem.
+35 questions (18 factual, 3 superseded-revision traps, 2 conflict traps, 6 unanswerable, 6 safety-critical) over a 13-document synthetic corpus including a 20-page SOP:
 
-## 20-page master SOP (SOP-ENG-100)
-`corpus/SOP-ENG-100_RevA.pdf` is a 20-page controlled SOP for the whole of Line 2: roles, safety rules, shift routines,
-ten station procedures, defect codes, andon escalation, document control, training, 5S and records. It is already ingested
-(27 sections). It points to the station WIs for torque values instead of repeating them, as real plants do.
-Regenerate with `python tools/make_sop.py`.
-
-Try: "What is the takt time on Line 2?", "What is defect code D18?", "Who responds 5 minutes after an andon pull?",
-"What leak rate fails the leak test?", "Where is the fire assembly point?".
-
-Benchmark with SOP included (35 questions):
-| Metric | Keyword | Text-only RAG | ShopSense |
+| Metric | Keyword search | Text-only RAG | **ShopSense** |
 |---|---|---|---|
 | Answer correctness | 63% | 74% | **89%** |
 | Citation precision | 69% | 66% | **86%** |
-| Abstention F1 | 0% | 77% | **93%** |
-| Freshness | 33% | 0% | **100%** |
-| Safety routing recall | 0% | 0% | **100%** |
+| Abstention F1 | 0.00 | 0.77 | **0.93** |
+| Freshness (no superseded revision cited) | 33% | 0% | **100%** |
+| Safety-routing recall | 0% | 0% | **100%** |
+| p95 latency (CPU) | <1 ms | 3 ms | 6 ms |
+
+Text-only RAG cited the superseded revision on every revision trap. These are results on a small synthetic set written by the team; treat the comparison between systems, not the absolute numbers, as the finding.
+
+## Quick start
+
+Requirements: Python 3.10+. No GPU, no internet connection and no API key needed.
+
+```bash
+git clone https://github.com/Sanjai1312/shopsense.git
+cd shopsense
+pip install -r requirements.txt
+python -m uvicorn app.main:app --port 8000
+```
+
+Open http://localhost:8000. On Windows you can double-click `run.bat`. Interactive API docs are at http://localhost:8000/docs.
 
 ## Deploy on Render
-1. Push this folder to GitHub.
-2. On render.com: **New → Blueprint**, pick the repo. `render.yaml` sets everything up (free plan).
-3. Optionally paste `OPENROUTER_API_KEY` when Render asks, for LLM-written answers. Without it, the extractive generator runs.
-Health check: `/api/health`. Note: the free plan sleeps after inactivity (first request takes ~1 min) and its disk resets on redeploy, so the expert queue, audit log and approved WI revisions are not permanent there.
+
+`render.yaml` defines the whole service.
+
+1. On [render.com](https://render.com): **New → Blueprint**, connect GitHub and pick this repository.
+2. Optionally enter `OPENROUTER_API_KEY` for LLM-written answers; leave it empty to use the extractive generator.
+3. Click **Apply**. The app is live at `https://<service>.onrender.com` after the build.
+
+Free-plan notes: the service sleeps after ~15 minutes idle (the first request then takes about a minute), and the disk resets on each deploy, so the expert queue, audit log and approved WI revisions are not permanent. Documents in `corpus/` are always present.
+
+## Configuration
+
+Set as environment variables or in a `.env` file (copy `.env.example`; `.env` is git-ignored).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SHOPSENSE_LLM` | `auto` | `auto`, `ollama`, `openrouter` or `off` |
+| `OLLAMA_URL` / `OLLAMA_MODEL` | `http://localhost:11434` / `llama3.1:8b` | Local LLM |
+| `OPENROUTER_API_KEY` | — | Enables the OpenRouter backup |
+| `OPENROUTER_MODEL` | `meta-llama/llama-3.1-8b-instruct` | Any OpenRouter model ID |
+| `SHOPSENSE_NLI` | `off` | `on` uses a DeBERTa NLI verifier (`pip install transformers torch`) |
+| `SHOPSENSE_DENSE` | `off` | `on` adds bge dense retrieval (`pip install sentence-transformers`) |
+| `SHOPSENSE_CORPUS` | `./corpus` | Folder of documents to index |
+
+The header bar of the app shows which generator chain and verifier are active.
+
+> OpenRouter sends retrieved document text to a cloud API. Use it as a demo backup; keep production on the local model.
+
+## How it works
+
+```
+corpus/ (.md .txt .pdf)
+   │  parse · section chunks · table rows → sentences · metadata
+   ▼
+revision graph ── latest effective revision = active, older = superseded
+   │
+   ▼
+hybrid retrieval ── BM25 + TF-IDF (+ dense) → reciprocal rank fusion
+   │                → source-priority rerank → active revisions only
+   ▼
+conflict detector ── disagreeing unit values across documents? → show both, escalate
+   │
+   ▼
+generator ── Ollama → OpenRouter → extractive
+   │
+   ▼
+verifier ── per sentence: NLI or lexical + numeric match → drop unsupported
+   │        nothing left / low coverage → abstain + content gap
+   ▼
+risk router ── LOTO / torque / electrical / chemical → expert queue
+   │
+   ▼
+cited answer · audit log
+```
+
+Change control: `ECN → impacted WIs (revision graph) → draft + redline → review → approved → old revision superseded`.
+
+## Demo script
+
+1. **Revision trap**: "What is the tightening torque for the flywheel bolts on Line 2?" gives 95 Nm from Rev C, shows Rev B as excluded and holds it for an expert. Approve it in **Expert queue**.
+2. **Conflict**: "What torque for connecting rod bolts?" shows WI-ENG-070 (50 Nm) and SOP-QC-020 (45 Nm) side by side.
+3. **Abstention**: "What is the coolant change interval for the CNC machine?" gives "I don't know" and logs it under **Audit & gaps**.
+4. **Baselines**: the **Compare** tab runs one question on all three systems; both baselines serve the superseded 85 Nm.
+5. **Change control**: in **ECN → Work instruction**, run `ECN-2026-118`, submit and approve the WI-ENG-061 draft, then ask "What is the oil pan bolt torque?" and get 28 Nm from the new Rev E.
+6. **Large document**: "What is defect code D18?" and "Who responds 5 minutes after an andon pull?" are answered from the 20-page SOP.
+
+Reset the demo: delete `data/*.json` and any `*_RevE.md` that the ECN approval created in `corpus/`.
+
+## API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Document and chunk counts, active LLM chain |
+| POST | `/api/ask` | `{"question": "...", "mode": "shopsense" \| "rag" \| "keyword"}` |
+| GET | `/api/documents` | Corpus with revision status |
+| POST | `/api/documents/upload` | Upload `.md`, `.txt` or `.pdf` (re-indexes) |
+| GET | `/api/queue` | Expert approval queue |
+| POST | `/api/queue/{id}` | `{"decision": "approved" \| "rejected"}` |
+| POST | `/api/ecn/{ecn_id}/impact` | Find impacted WIs and create drafts |
+| GET | `/api/drafts` | WI drafts with diffs |
+| POST | `/api/drafts/{id}/{submit\|approve\|reject}` | Move a draft through review |
+| GET | `/api/audit`, `/api/gaps` | Audit log, content gaps |
+
+```bash
+curl -X POST localhost:8000/api/ask -H "Content-Type: application/json" \
+     -d '{"question": "What is the takt time on Line 2?"}'
+```
+
+## Project structure
+
+```
+app/engine.py        ingestion, revision graph, retrieval, generation, verification, ECN workflow
+app/main.py          FastAPI routes
+static/index.html    web UI (Ask, Compare, Expert queue, ECN, Documents, Audit)
+corpus/              13 synthetic controlled documents (Markdown + PDF, incl. 20-page SOP)
+eval/                gold_qa.json, run_eval.py, results.json
+tools/               PDF generators for the synthetic documents and the SOP
+synthetic_pdfs/      generated controlled-document PDFs
+render.yaml          Render Blueprint
+```
+
+## Adding your own documents
+
+Upload in the **Documents** tab, or drop files into `corpus/`.
+
+Markdown files take front matter:
+
+```markdown
+---
+doc_id: WI-ENG-042
+title: Flywheel Installation
+type: Work Instruction        # Work Instruction | SOP | Quality Alert | RCA Report | ECN | Maintenance Procedure
+revision: C
+effective_date: 2026-03-12
+---
+## 4.2 Flywheel bolt torque
+Tighten the flywheel bolts to 95 Nm ...
+```
+
+PDFs: numbered section titles ("4.2 Flywheel bolt torque") become sections. Put the metadata as JSON in the PDF's Subject field, as `tools/make_pdfs.py` does. A new revision of an existing `doc_id` automatically supersedes the old one. ECN change lines use `CHANGE: old text => new text`.
+
+## Evaluation
+
+```bash
+python -m eval.run_eval -v
+```
+
+Runs every question in `eval/gold_qa.json` against keyword search, text-only RAG and ShopSense, prints the metrics table, lists ShopSense's misses and writes `eval/results.json`.
+
+## Limitations and roadmap
+
+- The corpus and questions are synthetic and small; the next step is real plant documents and a gold set written by plant SMEs.
+- The default lexical verifier is conservative with paraphrases; the optional NLI verifier and dense retrieval address this.
+- Conflict detection covers numeric values with units.
+- Roadmap: photo queries and image-region citations (SigLIP), live PLM/QMS/DMS connectors, role-based login, regional-language questions, shop-floor pilot.
+
+All plant names, people and documents in `corpus/` are fictional.
