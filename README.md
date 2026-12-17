@@ -2,6 +2,9 @@
 
 **A revision-aware, citation-verified knowledge assistant for the shop floor.**
 
+**Live demo:** [shopsense-h4ht.onrender.com](https://shopsense-h4ht.onrender.com) · API docs: [/docs](https://shopsense-h4ht.onrender.com/docs)  
+<sub>Hosted on Render's free plan: the first visit after a quiet period can take about a minute while the server wakes up.</sub>
+
 ShopSense answers operators' questions only from the plant's own controlled documents (SOPs, work instructions, quality alerts, RCA reports, maintenance procedures and engineering change notices). Every sentence it gives is cited, superseded revisions are never served, and when the evidence is missing or the documents disagree it says so instead of guessing.
 
 > TECHgium 10th Edition · PID 09099 · Problem Statement #21 (Manufacturing)
